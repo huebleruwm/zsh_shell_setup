@@ -1,0 +1,64 @@
+#=========================================================================
+# ex - archive extractor
+# usage: ex <file>
+#=========================================================================
+ex() {
+  if [ -f "$1" ]; then
+    case "$1" in
+      *.tar.bz2) tar xjf "$1" ;;
+      *.tar.gz) tar xzf "$1" ;;
+      *.tar.xz) tar xJf "$1" ;;
+      *.bz2) bunzip2 "$1" ;;
+      *.rar) unrar x "$1" ;;
+      *.gz) gunzip "$1" ;;
+      *.tar) tar xf "$1" ;;
+      *.tbz2) tar xjf "$1" ;;
+      *.tgz) tar xzf "$1" ;;
+      *.zip) unzip "$1" ;;
+      *.Z) uncompress "$1" ;;
+      *.7z) 7z x "$1" ;;
+      *) echo "'$1' cannot be extracted via ex()" ;;
+    esac
+  else
+    echo "'$1' is not a valid file"
+  fi
+}
+
+#=========================================================================
+# Makes Up/Down search local terminal history while Ctrl+Up/Ctrl+Down keep
+# the full shell history behavior.
+#=========================================================================
+up-line-or-local-history() {
+  zle set-local-history 1
+  zle up-line-or-history
+  zle set-local-history 0
+}
+zle -N up-line-or-local-history
+
+down-line-or-local-history() {
+  zle set-local-history 1
+  zle down-line-or-history
+  zle set-local-history 0
+}
+zle -N down-line-or-local-history
+
+bindkey '^[OA' up-line-or-local-history
+bindkey '^[OB' down-line-or-local-history
+bindkey "^[[1;5A" up-line-or-history
+bindkey "^[[1;5B" down-line-or-history
+
+#=========================================================================
+# General aliases
+#=========================================================================
+alias vi="vim"
+export VISUAL="vim"
+alias grep="grep --color"
+alias sgrep="grep -R -n -H -C 5 --exclude-dir={.git,.svn,CVS}"
+alias ls="ls --color=auto"
+alias gitTree="git log --color --graph --pretty=format:'%Cred%h%Creset -%C(yellow)%d%Creset %s %Cgreen(%cr) %C(bold blue)<%an>%Creset' --abbrev-commit"
+alias clone="$HOME/.zsh_shell_setup/git_clone.bash"
+alias modl="module load"
+alias moda="module avail"
+alias make="make -j$(nproc)"
+
+# Personal aliases should live in ~/.zsh_aliasrc_local.
