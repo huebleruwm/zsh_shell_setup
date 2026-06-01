@@ -1,7 +1,7 @@
 ## Installation
 
 ```bash
-sh -c "$(curl -fsSL https://raw.githubusercontent.com/huebleruwm/zsh_shell_setup/main/zsh_setup.sh)"
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/huebleruwm/zsh_shell_setup/main/zsh_setup.sh)"
 ```
 
 ## Uninstall
