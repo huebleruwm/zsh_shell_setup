@@ -2,26 +2,50 @@
 set -euo pipefail
 
 repo_dir="$HOME/.zsh_shell_setup"
+oh_my_zsh_dir="${ZSH:-$HOME/.oh-my-zsh}"
+zsh_custom="${ZSH_CUSTOM:-$oh_my_zsh_dir/custom}"
+zshrc="$HOME/.zshrc"
 
-# Install oh-my-zsh unattended.
-sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" "" --unattended
+clone_if_missing() {
+  local repo_url="$1"
+  local dest="$2"
+  shift 2
+
+  if [ -e "$dest" ]; then
+    return
+  fi
+
+  git clone "$@" "$repo_url" "$dest"
+}
+
+# Install oh-my-zsh unattended if it is not already present.
+if [ ! -d "$oh_my_zsh_dir" ]; then
+  sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" "" --unattended
+fi
 
 # Install common plugins and theme.
-git clone https://github.com/zsh-users/zsh-syntax-highlighting.git "${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/plugins/zsh-syntax-highlighting"
-git clone https://github.com/zsh-users/zsh-autosuggestions "${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/plugins/zsh-autosuggestions"
-git clone --depth=1 https://github.com/romkatv/powerlevel10k.git "${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/themes/powerlevel10k"
+mkdir -p "$zsh_custom/plugins" "$zsh_custom/themes"
+clone_if_missing https://github.com/zsh-users/zsh-syntax-highlighting.git "$zsh_custom/plugins/zsh-syntax-highlighting"
+clone_if_missing https://github.com/zsh-users/zsh-autosuggestions "$zsh_custom/plugins/zsh-autosuggestions"
+clone_if_missing https://github.com/romkatv/powerlevel10k.git "$zsh_custom/themes/powerlevel10k" --depth=1
 
 # Install this repo locally.
-git clone https://github.com/huebleruwm/zsh_shell_setup.git "$repo_dir"
+clone_if_missing https://github.com/huebleruwm/zsh_shell_setup.git "$repo_dir"
 
 # Update the default zsh config to use the installed plugins and local init.
-sed -i 's:plugins=.*:plugins=( git zsh-autosuggestions zsh-syntax-highlighting ):g' "$HOME/.zshrc"
-sed -i 's:ZSH_THEME=.*:ZSH_THEME="powerlevel10k/powerlevel10k":g' "$HOME/.zshrc"
-grep -qxF 'source $HOME/.zsh_shell_setup/init.sh' "$HOME/.zshrc" || echo 'source $HOME/.zsh_shell_setup/init.sh' >> "$HOME/.zshrc"
+if [ -f "$zshrc" ]; then
+  sed -i 's:plugins=.*:plugins=( git zsh-autosuggestions zsh-syntax-highlighting ):g' "$zshrc"
+  sed -i 's:ZSH_THEME=.*:ZSH_THEME="powerlevel10k/powerlevel10k":g' "$zshrc"
+else
+  touch "$zshrc"
+fi
+grep -qxF 'source $HOME/.zsh_shell_setup/init.sh' "$zshrc" || echo 'source $HOME/.zsh_shell_setup/init.sh' >> "$zshrc"
 
 # Install the amix vim config.
-git clone --depth=1 https://github.com/amix/vimrc.git "$HOME/.vim_runtime"
-sh "$HOME/.vim_runtime/install_awesome_vimrc.sh"
+clone_if_missing https://github.com/amix/vimrc.git "$HOME/.vim_runtime" --depth=1
+if [ -x "$HOME/.vim_runtime/install_awesome_vimrc.sh" ]; then
+  sh "$HOME/.vim_runtime/install_awesome_vimrc.sh"
+fi
 
 if command -v chsh >/dev/null 2>&1; then
   chsh -s "$(command -v zsh)"
