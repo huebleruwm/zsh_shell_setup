@@ -18,6 +18,29 @@ clone_if_missing() {
   git clone "$@" "$repo_url" "$dest"
 }
 
+update_zshrc_setting() {
+  local key="$1"
+  local value="$2"
+  local file="$3"
+  local tmp
+
+  tmp="$(mktemp "${file}.XXXXXX")"
+  awk -v key="$key" -v value="$value" '
+    $0 ~ "^" key "=" {
+      print key "=" value
+      found = 1
+      next
+    }
+    { print }
+    END {
+      if (!found) {
+        print key "=" value
+      }
+    }
+  ' "$file" > "$tmp"
+  mv "$tmp" "$file"
+}
+
 # Install oh-my-zsh unattended if it is not already present.
 if [ ! -d "$oh_my_zsh_dir" ]; then
   sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" "" --unattended
@@ -33,13 +56,10 @@ clone_if_missing https://github.com/romkatv/powerlevel10k.git "$zsh_custom/theme
 clone_if_missing https://github.com/huebleruwm/zsh_shell_setup.git "$repo_dir"
 
 # Update the default zsh config to use the installed plugins and local init.
-if [ -f "$zshrc" ]; then
-  sed -i 's:plugins=.*:plugins=( git zsh-autosuggestions zsh-syntax-highlighting ):g' "$zshrc"
-  sed -i 's:ZSH_THEME=.*:ZSH_THEME="powerlevel10k/powerlevel10k":g' "$zshrc"
-else
-  touch "$zshrc"
-fi
-grep -qxF 'source $HOME/.zsh_shell_setup/init.sh' "$zshrc" || echo 'source $HOME/.zsh_shell_setup/init.sh' >> "$zshrc"
+touch "$zshrc"
+update_zshrc_setting "plugins" "( git zsh-autosuggestions zsh-syntax-highlighting )" "$zshrc"
+update_zshrc_setting "ZSH_THEME" '"powerlevel10k/powerlevel10k"' "$zshrc"
+grep -qxF 'source $HOME/.zsh_shell_setup/init.sh' "$zshrc" || printf '%s\n' 'source $HOME/.zsh_shell_setup/init.sh' >> "$zshrc"
 
 # Install the amix vim config.
 clone_if_missing https://github.com/amix/vimrc.git "$HOME/.vim_runtime" --depth=1
